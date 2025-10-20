@@ -1,3 +1,5 @@
 nvml_samples_twice
 *.log
 nvml_clock_sample
+nvml_clock_query
+nvml_power_samples

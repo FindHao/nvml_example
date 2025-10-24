@@ -60,13 +60,48 @@ int main() {
         if (r == NVML_ERROR_NOT_FOUND) continue;
         check(r, "nvmlDeviceGetSamples(data)");
 
+        // Print value type once per batch
+        static bool printedType = false;
+        if (!printedType) {
+          std::cout << "Value Type: " << valType << " (";
+          if (valType == NVML_VALUE_TYPE_DOUBLE)
+            std::cout << "DOUBLE";
+          else if (valType == NVML_VALUE_TYPE_UNSIGNED_INT)
+            std::cout << "UNSIGNED_INT";
+          else if (valType == NVML_VALUE_TYPE_UNSIGNED_LONG)
+            std::cout << "UNSIGNED_LONG";
+          else if (valType == NVML_VALUE_TYPE_UNSIGNED_LONG_LONG)
+            std::cout << "UNSIGNED_LONG_LONG";
+          else
+            std::cout << "UNKNOWN";
+          std::cout << ")" << std::endl;
+          printedType = true;
+        }
+
         for (unsigned i = 0; i < count; i++) {
-            auto& s = buf[i];
-            if (lastPrintedTs != 0ULL && s.timeStamp >= lastPrintedTs) {
-                double dt_ms = (s.timeStamp - lastPrintedTs) / 1000.0;
-                if (dt_ms < 5000.0) stats.push(dt_ms);
-            }
-            lastPrintedTs = s.timeStamp;
+          auto &s = buf[i];
+
+          // Print all sample data - use correct type based on valType
+          double powerValue = 0.0;
+          if (valType == NVML_VALUE_TYPE_DOUBLE) {
+            powerValue = s.sampleValue.dVal;
+          } else if (valType == NVML_VALUE_TYPE_UNSIGNED_INT) {
+            powerValue = s.sampleValue.uiVal;
+          } else if (valType == NVML_VALUE_TYPE_UNSIGNED_LONG) {
+            powerValue = s.sampleValue.ulVal;
+          } else if (valType == NVML_VALUE_TYPE_UNSIGNED_LONG_LONG) {
+            powerValue = s.sampleValue.ullVal;
+          }
+
+          std::cout << "Sample #" << i << " | TimeStamp: " << s.timeStamp
+                    << " | Value: " << powerValue << " mW" << std::endl;
+
+          if (lastPrintedTs != 0ULL && s.timeStamp >= lastPrintedTs) {
+            double dt_ms = (s.timeStamp - lastPrintedTs) / 1000.0;
+            if (dt_ms < 5000.0)
+              stats.push(dt_ms);
+          }
+          lastPrintedTs = s.timeStamp;
         }
         lastTs = buf.back().timeStamp;
 
